@@ -18,12 +18,19 @@ function createPrismaClient() {
   // "Can't reach database server", which reads like an outage rather than an
   // exhausted pool. The cap is per-environment: small on Vercel, a bit higher
   // on the worker, which is a single long-lived process.
+  // The driver adapter ignores `?schema=` in the URL and always queries
+  // "public", so pass the schema the migrations used (Prisma's own default).
+  const schema = new URL(databaseUrl).searchParams.get("schema") ?? undefined;
+
   return new PrismaClient({
-    adapter: new PrismaPg({
-      connectionString: databaseUrl,
-      max: Number(process.env.DB_POOL_MAX ?? 3),
-      idleTimeoutMillis: 10_000,
-    }),
+    adapter: new PrismaPg(
+      {
+        connectionString: databaseUrl,
+        max: Number(process.env.DB_POOL_MAX ?? 3),
+        idleTimeoutMillis: 10_000,
+      },
+      { schema }
+    ),
   });
 }
 
